@@ -1,26 +1,23 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta name="viewport" content="width=device-width" />
-    <title>Товары</title>
-</head>
-<body>
-    <div>
-        <h3>Список</h3>
-        <table>
-            <tr>
-                <td><p>Наименование</p></td>
-                <td><p>Цена</p></td>
-                <td></td>
-            </tr>
-            {% for p in products %}
-                <tr>
-                    <td><p>{{ p.name }}</p></td>
-                    <td><p>{{ p.price }}</p></td>
-                    <td><p><a href="/buy/{{ p.id }}">Купить</a></p></td>
-                </tr>
-            {% endfor %}
-        </table>
-    </div>
-</body>
-</html>
+{% extends 'shop/base.html' %}
+{% block content %}
+<h1>Товары</h1>
+<p class="note">После каждых 10 проданных экземпляров товара его цена возрастает на 15%.</p>
+<div class="products">
+    {% for p in products %}
+    <article class="product">
+        <h2>{{ p.name }}</h2>
+        <p class="description">{{ p.description }}</p>
+        <p class="price">{{ p.price }} руб.</p>
+        {% if p.in_stock %}
+            <p>В наличии: {{ p.stock }} шт.</p>
+            <p class="note">До повышения цены: {{ p.until_price_rise }} шт.</p>
+            <a class="button" href="{% url 'buy' p.pk %}">Купить</a>
+        {% else %}
+            <p class="sold-out">Нет в наличии</p>
+        {% endif %}
+    </article>
+    {% empty %}
+    <p>Товаров пока нет.</p>
+    {% endfor %}
+</div>
+{% endblock %}
