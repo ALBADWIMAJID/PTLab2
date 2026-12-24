@@ -1,15 +1,42 @@
 - model: shop.product
   pk: 1
   fields:
-    name: Стол
-    price: 2000
+    name: Смартфон
+    description: Экран 6,5 дюйма, 128 ГБ памяти
+    price: 24990
+    stock: 25
 - model: shop.product
   pk: 2
   fields:
-    name: Стул
-    price: 1000
+    name: Ноутбук
+    description: Экран 15,6 дюйма, 16 ГБ ОЗУ, SSD 512 ГБ
+    price: 64990
+    stock: 12
 - model: shop.product
   pk: 3
   fields:
-    name: Табурет
-    price: 500
+    name: Беспроводные наушники
+    description: Bluetooth 5.3, шумоподавление
+    price: 5990
+    stock: 40
+- model: shop.product
+  pk: 4
+  fields:
+    name: Умные часы
+    description: Пульсометр, GPS, защита от воды
+    price: 8990
+    stock: 30
+- model: shop.product
+  pk: 5
+  fields:
+    name: Портативная колонка
+    description: 20 Вт, до 12 часов работы
+    price: 3490
+    stock: 5
+- model: shop.product
+  pk: 6
+  fields:
+    name: Электронная книга
+    description: Экран E Ink 6 дюймов с подсветкой
+    price: 11990
+    stock: 0
