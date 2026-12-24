@@ -79,8 +79,8 @@
 | `shop/management/commands/seed_products.py` | Загрузка товаров только в пустую базу |
 | `shop/admin.py` | Управление товарами и просмотр покупок в `/admin/` |
 | `shop/tests/` | Модульные тесты |
-| `.github/workflows/django.yml` | Конвейер CI/CD |
-| `amvera.yml`, `start.sh` | Настройки и запуск на хостинге |
+| `.github/workflows/django.yml` | Проверки в GitHub Actions |
+| `vercel.json`, `build.py` | Настройки хостинга и шаги сборки |
 
 ## 4. Используемые технологии
 
@@ -89,10 +89,11 @@
 | Python 3.13 | Язык реализации |
 | Django 5.2 | MVC-фреймворк |
 | PostgreSQL, SQLite | Базы данных |
-| gunicorn, WhiteNoise | Веб-сервер и раздача статических файлов |
+| WhiteNoise | Раздача статических файлов при локальном запуске |
 | coverage, pycodestyle | Покрытие тестами и проверка стиля |
-| GitHub Actions | CI/CD |
-| Amvera Cloud | Хостинг |
+| GitHub Actions | Автоматическое тестирование |
+| Vercel | Сборка, разворачивание и хостинг |
+| Neon | PostgreSQL в облаке |
 
 ## 5. Запуск
 
@@ -121,10 +122,10 @@ $env:DATABASE_URL = "postgres://postgres:ps_password@localhost:5432/django_db"
 | Переменная | Значение по умолчанию |
 |---|---|
 | `DATABASE_URL` | Файл `db.sqlite3` |
-| `SECRET_KEY` | Случайный ключ при каждом запуске |
+| `SECRET_KEY` | Вычисляется из `DATABASE_URL`, а без неё создаётся случайно |
 | `DEBUG` | `0` |
-| `ALLOWED_HOSTS` | `localhost,127.0.0.1,.amvera.io` |
-| `CSRF_TRUSTED_ORIGINS` | `https://*.amvera.io` |
+| `ALLOWED_HOSTS` | `localhost,127.0.0.1,.vercel.app` |
+| `CSRF_TRUSTED_ORIGINS` | `https://*.vercel.app` |
 
 ## 6. Тестирование
 
@@ -145,30 +146,36 @@ python -m pycodestyle .
 ## 7. CI/CD
 
 Вместо Travis CI и Heroku из методических указаний используются
-GitHub Actions и Amvera Cloud: у Heroku больше нет бесплатного тарифа.
+GitHub Actions и Vercel: у Heroku больше нет бесплатного тарифа.
 
-При каждом `push` и `pull request` GitHub Actions проверяет стиль кода
-и миграции, запускает тесты на PostgreSQL и требует покрытие не ниже 95%.
-Если проверки в ветке `master` успешны, задание `deploy` отправляет код
-в репозиторий Amvera, где приложение собирается и запускается.
+**Тестирование.** При каждом `push` и `pull request` GitHub Actions
+проверяет стиль кода и миграции, запускает тесты на PostgreSQL
+и требует покрытие не ниже 95%.
 
-Для разворачивания в настройках репозитория GitHub
-(*Settings → Secrets and variables → Actions*) задаются:
+**Разворачивание.** Vercel следит за веткой `master` и при каждом
+изменении запускает `build.py`, который:
 
-| Имя | Тип | Значение |
-|---|---|---|
-| `AMVERA_REPO` | Variable | Адрес репозитория проекта Amvera |
-| `AMVERA_USER` | Secret | Имя пользователя Amvera |
-| `AMVERA_PASSWORD` | Secret | Пароль Amvera |
+1. выполняет тесты во временной базе SQLite;
+2. применяет миграции к базе Neon;
+3. загружает начальные товары, если таблица товаров пуста.
 
-Пока `AMVERA_REPO` не задан, задание `deploy` пропускается. На хостинге
-база SQLite хранится в постоянном каталоге `/data` и не теряется
-при новой сборке.
+Если любой шаг завершился с ошибкой, новая версия не публикуется,
+а сайт продолжает работать на предыдущей. Файловая система Vercel
+не сохраняет данные, поэтому товары и покупки хранятся в PostgreSQL.
+
+Чтобы развернуть проект, нужно импортировать репозиторий в Vercel
+и на вкладке *Storage* подключить базу Neon. Адрес базы попадает
+в переменную `DATABASE_URL` автоматически, секретов в репозитории нет.
 
 ## 8. Работа с Git
 
-Разработка велась в ветке `feature/electronics-shop`. После успешного
-выполнения всех тестов она объединена с главной веткой `master`.
+Разработка велась в отдельных ветках, которые после успешного
+выполнения всех тестов объединены с главной веткой `master`:
+
+| Ветка | Изменения |
+|---|---|
+| `feature/electronics-shop` | Функциональность варианта 8 и тесты |
+| `feature/vercel-deploy` | Разворачивание на Vercel |
 
 ## 9. Лицензия
 
@@ -194,4 +201,5 @@ PostgreSQL в CI позволяет проверять приложение на
 2. [Документация Django](https://docs.djangoproject.com/en/5.2/)
 3. [Документация Git](https://git-scm.com/doc)
 4. [Документация GitHub Actions](https://docs.github.com/en/actions)
-5. [Документация Amvera](https://docs.amvera.ru/)
+5. [Документация Vercel: Django](https://vercel.com/docs/frameworks/full-stack/django)
+6. [Документация Neon](https://neon.com/docs/)

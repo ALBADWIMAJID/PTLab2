@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
+import hashlib
 import os
 from pathlib import Path
 
@@ -26,16 +27,27 @@ def env_list(name, default):
     return [item.strip() for item in value.split(',') if item.strip()]
 
 
-# Ключ не хранится в репозитории. Если переменная не задана, при каждом
-# запуске создаётся случайный ключ (после перезапуска сессии сбрасываются).
-SECRET_KEY = os.environ.get('SECRET_KEY') or get_random_secret_key()
+def default_secret_key():
+    """Ключ на случай, когда переменная SECRET_KEY не задана.
+
+    На хостинге одновременно работают несколько копий приложения, и ключ
+    у них должен совпадать, поэтому он вычисляется из секретного адреса
+    базы данных. При локальном запуске создаётся случайный ключ.
+    """
+    database_url = os.environ.get('DATABASE_URL')
+    if database_url:
+        return hashlib.sha256(database_url.encode()).hexdigest()
+    return get_random_secret_key()
+
+
+SECRET_KEY = os.environ.get('SECRET_KEY') or default_secret_key()
 
 DEBUG = os.environ.get('DEBUG', '0') == '1'
 
-ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', 'localhost,127.0.0.1,.amvera.io')
+ALLOWED_HOSTS = env_list('ALLOWED_HOSTS', 'localhost,127.0.0.1,.vercel.app')
 
 CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS',
-                                'https://*.amvera.io')
+                                'https://*.vercel.app')
 
 
 # Application definition
@@ -91,6 +103,7 @@ DATABASES = {
     'default': dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
         conn_max_age=500,
+        conn_health_checks=True,
     )
 }
 
