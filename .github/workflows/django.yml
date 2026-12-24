@@ -1,0 +1,82 @@
+name: Django CI/CD
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: django_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/django_db
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Check code style
+        run: python -m pycodestyle .
+
+      - name: Check migrations
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Run tests
+        run: coverage run manage.py test
+
+      - name: Check coverage
+        run: coverage report --fail-under=95
+
+  deploy:
+    needs: test
+    # Разворачивание только из master, после успешных тестов и только
+    # если в настройках репозитория задан адрес проекта Amvera.
+    if: >-
+      github.event_name != 'pull_request' &&
+      github.ref == 'refs/heads/master' &&
+      vars.AMVERA_REPO != ''
+    runs-on: ubuntu-latest
+    concurrency: deploy
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Push to Amvera
+        env:
+          AMVERA_REPO: ${{ vars.AMVERA_REPO }}
+          AMVERA_USER: ${{ secrets.AMVERA_USER }}
+          AMVERA_PASSWORD: ${{ secrets.AMVERA_PASSWORD }}
+        run: |
+          git -c credential.helper='!f() { echo "username=$AMVERA_USER"; echo "password=$AMVERA_PASSWORD"; }; f' \
+            push --force "$AMVERA_REPO" HEAD:refs/heads/master
