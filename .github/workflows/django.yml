@@ -1,4 +1,4 @@
-name: Django CI/CD
+name: Django CI
 
 on:
   push:
@@ -54,29 +54,3 @@ jobs:
 
       - name: Check coverage
         run: coverage report --fail-under=95
-
-  deploy:
-    needs: test
-    # Разворачивание только из master, после успешных тестов и только
-    # если в настройках репозитория задан адрес проекта Amvera.
-    if: >-
-      github.event_name != 'pull_request' &&
-      github.ref == 'refs/heads/master' &&
-      vars.AMVERA_REPO != ''
-    runs-on: ubuntu-latest
-    concurrency: deploy
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
-      - name: Push to Amvera
-        env:
-          AMVERA_REPO: ${{ vars.AMVERA_REPO }}
-          AMVERA_USER: ${{ secrets.AMVERA_USER }}
-          AMVERA_PASSWORD: ${{ secrets.AMVERA_PASSWORD }}
-        run: |
-          git -c credential.helper='!f() { echo "username=$AMVERA_USER"; echo "password=$AMVERA_PASSWORD"; }; f' \
-            push --force "$AMVERA_REPO" HEAD:refs/heads/master

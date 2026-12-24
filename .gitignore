@@ -2,8 +2,9 @@
 __pycache__/
 *.py[cod]
 .DS_Store
-.env
+.env*
 .coverage
 htmlcov/
 db.sqlite3
 staticfiles/
+.vercel/
